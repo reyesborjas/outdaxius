@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Outdaxius</title>
   </head>
+  <!-- No Tailwind in the build: there is no postcss config, so tailwind.config.cjs is never
+       processed and every Tailwind class in this project (including the ones on <body>) is inert.
+       Styling comes from Bootstrap and src/styles/role-theme.css. Left on <body> only because
+       removing it changes nothing either way; the point is not to add more. -->
   <body class="min-h-screen bg-gray-50">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <div class="p-10 bg-red-500 text-white">Tailwind?</div>
   </body>
 </html>
