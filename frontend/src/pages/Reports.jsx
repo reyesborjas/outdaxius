@@ -231,6 +231,54 @@ function BarList({ rows, valueOf, labelOf, noteOf, color, empty }) {
   );
 }
 
+/* -------------------------------------------- why the catalogue is (in)visible */
+// Only renders when something is hidden. A banner that says "all good" every day stops being
+// read, and the point of this is to be noticed on the one day it matters.
+function CatalogueHealth({ catalogue }) {
+  const hidden = catalogue.total - catalogue.listed;
+  if (hidden <= 0) return null;
+
+  const onboarding = !catalogue.can_take_payment;
+
+  return (
+    <div
+      className="border rounded p-3 mb-3"
+      style={{ borderColor: onboarding ? PALETTE.danger : PALETTE.accent, background: "#fff" }}
+      role="status"
+    >
+      <h3 className="h6 mb-1" style={{ color: onboarding ? PALETTE.danger : PALETTE.ink }}>
+        {hidden} de {catalogue.total} ofertas no se ven en el catálogo público
+      </h3>
+
+      {catalogue.blocked_on_payments > 0 && (
+        <p className="small mb-1">
+          <strong>{catalogue.blocked_on_payments}</strong> tienen salidas con cupo, pero{" "}
+          {onboarding ? (
+            <>
+              la empresa todavía no completó el <strong>onboarding de pagos</strong>. Hasta que
+              haya una cuenta de cobro verificada, un viajero no puede reservarlas y por eso no
+              se publican.
+            </>
+          ) : (
+            <>la empresa que las vende no tiene cobros habilitados.</>
+          )}
+        </p>
+      )}
+
+      {catalogue.no_upcoming_departure > 0 && (
+        <p className="small mb-1">
+          <strong>{catalogue.no_upcoming_departure}</strong> no tienen ninguna salida futura
+          programada. Agendá una fecha y vuelven a aparecer.
+        </p>
+      )}
+
+      <p className="small mb-0" style={{ color: PALETTE.neutral }}>
+        El catálogo público solo muestra ofertas que un viajero puede reservar hoy.
+      </p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------- the page */
 export default function Reports() {
   const [months, setMonths] = useState(6);
@@ -305,6 +353,8 @@ export default function Reports() {
         El ingreso es lo que la empresa retuvo: lo pagado en reservas vigentes más las multas de
         cancelación, ya descontados los reembolsos. Los períodos se agrupan por fecha de salida.
       </p>
+
+      <CatalogueHealth catalogue={data.catalogue} />
 
       <div className="row g-2 mb-4">
         <Kpi

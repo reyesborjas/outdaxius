@@ -262,3 +262,86 @@ def test_someone_who_administers_nothing_is_told_so(client, db):
     r = client.get("/api/reports/dashboard", headers=auth(nobody))
     assert r.status_code == 403
     assert "administer" in r.json()["detail"].lower()
+
+
+# --- why the catalogue is (in)visible -----------------------------------------------------------
+# The public rule in app.services.catalogue hides an offering unless it has an upcoming,
+# non-cancelled departure from a company that can take money. That is deliberate, but it fails
+# silently: an operator publishes something, it never appears, and nothing says why. On the
+# deployed database this showed as an empty catalogue with no way to tell whether the cause was
+# missing data, past departures or incomplete payment onboarding.
+def test_a_healthy_catalogue_reports_everything_listed(db, world):
+    world["new_departure"](world["act"], world["company"], days=14)
+
+    cat = build_dashboard(db, world["company"].id, months=6)["catalogue"]
+    assert cat["total"] == 1
+    assert cat["listed"] == 1
+    assert cat["no_upcoming_departure"] == 0
+    assert cat["blocked_on_payments"] == 0
+    assert cat["can_take_payment"] is True
+
+
+def test_payment_onboarding_is_named_as_the_reason(db, world):
+    """The production case: offerings exist with real departures, and none are visible."""
+    from app.models.company_payment_account import CompanyPaymentAccount
+
+    world["new_departure"](world["act"], world["company"], days=14)
+    account = (
+        db.query(CompanyPaymentAccount)
+        .filter(CompanyPaymentAccount.company_id == world["company"].id)
+        .first()
+    )
+    account.charges_enabled = False
+    db.flush()
+
+    cat = build_dashboard(db, world["company"].id, months=6)["catalogue"]
+    assert cat["total"] == 1
+    assert cat["listed"] == 0
+    assert cat["blocked_on_payments"] == 1, "the departure exists; payments are what block it"
+    assert cat["no_upcoming_departure"] == 0, "do not blame the calendar for a payments problem"
+    assert cat["can_take_payment"] is False
+
+
+def test_a_missing_departure_is_named_as_the_reason(db, world):
+    world["new_departure"](world["act"], world["company"], days=-30)  # already ran
+
+    cat = build_dashboard(db, world["company"].id, months=6)["catalogue"]
+    assert cat["listed"] == 0
+    assert cat["no_upcoming_departure"] == 1
+    assert cat["blocked_on_payments"] == 0, "payments are fine; there is nothing to sell"
+    assert cat["can_take_payment"] is True
+
+
+def test_the_two_reasons_do_not_double_count(db, world):
+    """One offering of each kind, so a total that does not add up is visible immediately."""
+    from app.models.activity import Activity
+
+    world["new_departure"](world["act"], world["company"], days=14)        # listed
+    stale = Activity(
+        title="Stale",
+        description="d",
+        activity_type=world["act"].activity_type,
+        created_by=world["owner"].id,
+        location_id=world["act"].location_id,
+        team_id=world["team"].id,
+        is_shared=False,
+        gallery=[],
+    )
+    db.add(stale)
+    db.flush()
+    world["new_departure"](stale, world["company"], days=-5)               # no upcoming
+
+    cat = build_dashboard(db, world["company"].id, months=6)["catalogue"]
+    assert cat["total"] == 2
+    assert cat["listed"] == 1
+    assert cat["no_upcoming_departure"] == 1
+    assert cat["blocked_on_payments"] == 0
+    assert cat["listed"] + cat["no_upcoming_departure"] + cat["blocked_on_payments"] == cat["total"]
+
+
+def test_another_companys_catalogue_is_not_counted(db, world):
+    world["new_departure"](world["act"], world["company"], days=14)
+    world["new_departure"](world["rival_act"], world["rival"], days=14)
+
+    cat = build_dashboard(db, world["company"].id, months=6)["catalogue"]
+    assert cat["total"] == 1, "the rival's activity is not part of this company's catalogue"

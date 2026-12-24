@@ -1,0 +1,99 @@
+# Rebuilds the demo tenants in the deployed database, every night and on demand.
+#
+# Why this exists rather than a one-off SQL file: the seeder generates every date as an offset
+# from now(), so re-running it is what keeps the demo from ageing. A static dump freezes its
+# dates the moment it is taken, and a prospect clicking around a month later finds a calendar
+# that stopped.
+#
+# It is also how the demo gets reset after a prospect has been let loose on it. Saying "go ahead,
+# break it" on a call is worth more than most features, and this is what makes that true.
+#
+# SAFETY. This writes to whatever database DATABASE_URL points at, so read scripts/seed_demo.py
+# before changing it. Two things keep it contained:
+#   * The seeder refuses to run unless APP_ENV is demo/dev/development/local/test. An unset
+#     APP_ENV counts as unsafe, so this workflow sets it explicitly.
+#   * --reset purges only the three demo companies and users whose email ends in .demo. There is
+#     no TRUNCATE anywhere in the seeder, and anything else in the database is left alone.
+#
+# It deliberately does NOT run migrations. Auto-applying schema changes to a deployed database on
+# a timer is a decision nobody made; if the schema is behind, the seed fails loudly here instead.
+#
+# SETUP (all of it doable from a phone, on github.com):
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+#     DATABASE_URL                 the Neon connection string, as postgresql+psycopg2://...
+#     CREDENTIALS_ENCRYPTION_KEY   the same value the deployment uses
+#   Then Actions -> "Reset demo data" -> Run workflow, to seed it the first time.
+
+name: Reset demo data
+
+on:
+  schedule:
+    # 07:23 UTC ≈ 04:23 in Chile. Off the hour on purpose: scheduled runs bunch up at :00 and
+    # GitHub delays them, and nobody should be looking at the demo at half four in the morning.
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+    inputs:
+      customers:
+        description: "How many demo customers to generate"
+        required: false
+        default: "90"
+
+concurrency:
+  # Two seeds running at once would race on the same rows; the later one wins and the earlier
+  # wastes a database. Let a manual run cancel a scheduled one rather than queue behind it.
+  group: demo-reset
+  cancel-in-progress: true
+
+jobs:
+  reseed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+      # The seeder's own guard reads this. It is not a secret.
+      APP_ENV: demo
+      # app/db/config.py refuses to import without these two. They are only used to mint tokens,
+      # which this job never does, so a literal is correct here -- taking the deployment's real
+      # SECRET_KEY would put it in a second place for no gain.
+      SECRET_KEY: unused-by-the-seeder
+      ALGORITHM: HS256
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fail early if the secrets are missing
+        # Without this the seeder dies inside SQLAlchemy with a connection error that does not
+        # mention the real cause.
+        run: |
+          missing=""
+          [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
+          [ -z "$CREDENTIALS_ENCRYPTION_KEY" ] && missing="$missing CREDENTIALS_ENCRYPTION_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing"
+            echo "Add them under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Seed the demo tenants
+        run: python -m scripts.seed_demo --reset --customers "${{ inputs.customers || '90' }}"
+
+      - name: Verify the demo is showable
+        # The point of the job is a demo someone can open, not a seeder that exited zero. This
+        # asserts the logins work, no page lands empty, the planted conflict is live and the
+        # freemium tenant is still just under its cap.
+        run: python -m scripts.verify_demo

@@ -84,6 +84,15 @@ class GuideUtilizationOut(BaseModel):
     days_worked: int
 
 
+class CatalogueVisibilityOut(BaseModel):
+    """Why the company's offerings are, or are not, on the public catalogue."""
+    total: int
+    listed: int
+    no_upcoming_departure: int
+    blocked_on_payments: int
+    can_take_payment: bool
+
+
 class DashboardOut(BaseModel):
     company_id: UUID
     company_name: str
@@ -94,6 +103,7 @@ class DashboardOut(BaseModel):
     funnel: FunnelOut
     top_offerings: List[OfferingOut]
     guide_utilization: List[GuideUtilizationOut]
+    catalogue: CatalogueVisibilityOut
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -236,6 +236,63 @@ WHERE seats IS NOT NULL AND seats > 0
 
 # Days of work per guide. Counts accepted assignments only -- a proposal nobody answered is not
 # work done, and counting it would flatter the number.
+# Why a company's offerings are, or are not, on the public catalogue.
+#
+# app.services.catalogue hides an offering unless it has an upcoming, non-cancelled departure
+# whose selling company can take money. That rule is deliberate -- a traveller should not be
+# shown something they cannot book -- but it fails silently: an operator publishes an activity,
+# it never appears, and nothing anywhere says why. This turns the two reasons into numbers the
+# owner can act on.
+#
+# Ownership here is the activity's own team, not selling_company_id: the question is "where did
+# my catalogue go", and that is about what the company wrote, not what it happens to sell.
+SQL_CATALOGUE_VISIBILITY = text(
+    """
+WITH my_activities AS (
+    SELECT a.id, a.title
+    FROM activities a
+    JOIN teams t ON t.id = a.team_id
+    WHERE t.company_id = :company_id
+),
+has_upcoming AS (
+    SELECT DISTINCT activity_id
+    FROM activity_schedules
+    WHERE status IN ('pending', 'confirmed')
+      AND start_time >= now()
+),
+sellable AS (
+    SELECT DISTINCT asch.activity_id
+    FROM activity_schedules asch
+    JOIN company_payment_accounts cpa
+      ON cpa.company_id = asch.selling_company_id
+     AND cpa.charges_enabled
+    WHERE asch.status IN ('pending', 'confirmed')
+      AND asch.start_time >= now()
+)
+SELECT
+    COUNT(*)                                                          AS total,
+    COUNT(*) FILTER (WHERE id IN (SELECT activity_id FROM sellable))  AS listed,
+    COUNT(*) FILTER (WHERE id NOT IN (SELECT activity_id FROM has_upcoming))
+                                                                      AS no_upcoming_departure,
+    COUNT(*) FILTER (
+        WHERE id IN (SELECT activity_id FROM has_upcoming)
+          AND id NOT IN (SELECT activity_id FROM sellable)
+    )                                                                 AS blocked_on_payments
+FROM my_activities
+"""
+)
+
+# The single most actionable fact behind blocked_on_payments: has this company finished payment
+# onboarding at all? If not, nothing it publishes can ever reach the catalogue.
+SQL_CAN_TAKE_PAYMENT = text(
+    """
+SELECT EXISTS (
+    SELECT 1 FROM company_payment_accounts
+    WHERE company_id = :company_id AND charges_enabled
+) AS can_take_payment
+"""
+)
+
 SQL_GUIDE_UTILIZATION = text(
     """
 SELECT
@@ -333,6 +390,13 @@ def build_dashboard(
             }
         )
 
+    visibility = db.execute(
+        SQL_CATALOGUE_VISIBILITY, {"company_id": str(company_id)}
+    ).mappings().first() or {}
+    can_take_payment = bool(
+        db.execute(SQL_CAN_TAKE_PAYMENT, {"company_id": str(company_id)}).scalar()
+    )
+
     guides = [
         {
             "display_name": row["display_name"],
@@ -374,4 +438,11 @@ def build_dashboard(
                    ("created", "paid", "confirmed", "attended", "no_show", "cancelled")},
         "top_offerings": offerings,
         "guide_utilization": guides,
+        "catalogue": {
+            "total": int(visibility.get("total") or 0),
+            "listed": int(visibility.get("listed") or 0),
+            "no_upcoming_departure": int(visibility.get("no_upcoming_departure") or 0),
+            "blocked_on_payments": int(visibility.get("blocked_on_payments") or 0),
+            "can_take_payment": can_take_payment,
+        },
     }
