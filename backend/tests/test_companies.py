@@ -86,10 +86,10 @@ def test_invite_guide_success(client, auth_guide_token, company_id, db):
         headers={"Authorization": f"Bearer {auth_guide_token}"}
     )
     
-    # 200, not 201: the endpoint declares response_model but no status_code, so FastAPI uses its
-    # default. Arguably it should be 201 for a resource-creating POST -- left alone here because
-    # changing it is an API contract change, not a test fix. See docs/DEMO_SETUP.md.
-    assert response.status_code == 200
+    # 201: this POST creates an InvitationCode. The endpoint previously declared a response_model
+    # and no status_code, so FastAPI fell back to its 200 default. The original version of this
+    # test asserted 201 and was right to.
+    assert response.status_code == 201, response.text
     data = response.json()
     assert data["invited_email"] == "newguide@test.com"
     assert data["status"] == "pending"

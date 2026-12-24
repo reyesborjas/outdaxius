@@ -183,11 +183,40 @@ deliberately does, not weakened to go green.
 
 ## Known issues found while building this
 
-Documented rather than silently fixed, because each is a product decision rather than seeder work.
+1. **The invitation success toast never renders.** `InviteGuideModal` calls `toast.success(...)`
+   with the share link the user is meant to pass to the guide, and the wiring looks right —
+   `ToastProvider` is mounted in `main.jsx`, and `useToast().success` takes `(message, {duration})`
+   exactly as called. But driving the real UI in Chromium, the invitation is created (`201`, row
+   present, no console error, no error shown in the modal) and no toast appears in the DOM at any
+   point. So the invite succeeds and the user is never given the link. Noticed while verifying the
+   status code below; cause not established, and unrelated to it — the success branch demonstrably
+   runs either way.
 
-1. **`POST /companies/{id}/invitations` returns 200, not 201**, because it declares a
-   `response_model` and no `status_code`. Arguably wrong for a resource-creating POST; left alone
-   because changing it is an API contract change.
+### Status codes — fixed
+
+A POST in FastAPI answers 200 unless the route declares `status_code`, so an endpoint that
+creates something returns 201 only if someone said so. Two had not:
+
+| Endpoint | Was | Now |
+| --- | --- | --- |
+| `POST /companies/{id}/invitations` | 200 | **201** |
+| `POST /types/` | 200 | **201** |
+
+`POST /companies` and `POST /companies/{id}/payment-accounts` already declared 201 and are
+unchanged. Everything else that showed up in the audit is an *action* rather than a creation —
+`/invitations/accept`, `/payment-accounts/{id}/verify`, `/login`, `/refresh`, `/{id}/cancel`,
+`/{id}/respond`, `/confirm-payment`, the webhooks — and those correctly stay 200, returning the
+mutated resource or a confirmation rather than a new fetchable one.
+`POST /locations/upsert-by-name` also stays 200: an upsert is not always a creation.
+
+Nothing depends on the distinction client-side — `lib/api.js` branches on `res.ok` and parses the
+body regardless — so this is an API-contract correction, not a behaviour change. Verified against
+a running server (`201`, body intact, OpenAPI updated) and by driving the invite modal in a
+browser: the invitation is created and no error surfaces.
+
+`tests/test_created_status_codes.py` pins both halves of the rule, creations and actions, so a
+future endpoint cannot quietly pick the wrong one. Confirmed to fail when the `status_code` is
+removed again.
 
 ### schema.sql — regenerated, and now reproducible
 

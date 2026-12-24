@@ -233,7 +233,11 @@ def get_license_info(
 # INVITATIONS
 # ============================================================================
 
-@router.post("/{company_id}/invitations", response_model=InvitationOut)
+@router.post(
+    "/{company_id}/invitations",
+    response_model=InvitationOut,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_invitation(
     company_id: UUID,
     invitation: InvitationCreate,

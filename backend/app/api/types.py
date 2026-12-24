@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.types import Types
@@ -42,7 +42,7 @@ def get_type(type_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Type not found")
     return type_obj
 
-@router.post("/", response_model=TypesOut)
+@router.post("/", response_model=TypesOut, status_code=status.HTTP_201_CREATED)
 def create_type(type_in: TypesOut, db: Session = Depends(get_db)):
     type_obj = Types(**type_in.dict())
     db.add(type_obj)

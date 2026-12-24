@@ -149,8 +149,8 @@ def test_outstanding_invitations_count_against_the_cap(client, db, company_at, a
     company, team, fill_to = company_at
     fill_to(3)  # 3 members, cap 5 -> 2 seats
 
-    assert invite(client, str(company.id), auth_guide_token, "a@example.cl").status_code == 200
-    assert invite(client, str(company.id), auth_guide_token, "b@example.cl").status_code == 200
+    assert invite(client, str(company.id), auth_guide_token, "a@example.cl").status_code == 201
+    assert invite(client, str(company.id), auth_guide_token, "b@example.cl").status_code == 201
 
     third = invite(client, str(company.id), auth_guide_token, "c@example.cl")
     assert third.status_code == 402, third.text
@@ -166,7 +166,7 @@ def test_an_expired_invitation_releases_its_seat(client, db, company_at, guide_u
     db.flush()
 
     fresh = invite(client, str(company.id), auth_guide_token, "live@example.cl")
-    assert fresh.status_code == 200, "an expired invitation must not hold a seat forever"
+    assert fresh.status_code == 201, "an expired invitation must not hold a seat forever"
 
 
 def test_licence_info_reports_reserved_seats(db, company_at, guide_user):
@@ -190,7 +190,7 @@ def test_licence_info_reports_reserved_seats(db, company_at, guide_user):
 def test_enterprise_tier_is_unlimited(client, db, guide_user, auth_guide_token):
     company, team = make_company(db, owner=guide_user, name="Big Co", tier="enterprise")
     for i in range(8):
-        assert invite(client, str(company.id), auth_guide_token, f"e{i}@example.cl").status_code == 200
+        assert invite(client, str(company.id), auth_guide_token, f"e{i}@example.cl").status_code == 201
 
 
 # --- the licence endpoint ---------------------------------------------------------------------
