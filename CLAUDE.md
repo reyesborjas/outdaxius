@@ -14,10 +14,24 @@ before pushing or deploying anything.
 | Frontend deploy | Vercel |
 | AWS | **Not used.** AWS belongs to Servinteg and is for Kaizen360 only. |
 
-If a push is refused with `403` and "Claude doesn't have GitHub access", the Claude GitHub App is
-installed on the wrong account. It needs an installation on **`reyesborjas`** with access to this
-repo; an installation on `Servinteg` does not cover it. Both can be installed at once — they
-coexist, and GitHub applies whichever matches the repo's owner, so nothing needs switching.
+If a push is refused with `403` and "Claude doesn't have GitHub access", work through these three
+in order. All of them were needed once, and the third is the one that is easy to miss:
+
+1. **The app is installed on the repo's owner.** It needs an installation on **`reyesborjas`**
+   with `outdaxius` selected; one on `Servinteg` does not cover it. Both can be installed at
+   once — they coexist, and GitHub applies whichever matches the repo's owner.
+2. **No pending permission request.** At github.com/settings/installations → Claude, a banner
+   reading "Claude is requesting an update to its permissions" means the app is still running on
+   the older grant. The update includes *write access to code*, which is exactly what a push
+   needs. Approve it.
+3. **The connector is linked to the right GitHub user.** This is the one that actually blocked a
+   whole session: the installation and permissions were both correct, but the token still
+   identified as `Servinteg`, so every push 403'd. Reconnect at
+   claude.ai → Settings → Connectors → GitHub, authorising as `reyesborjas`.
+   `gh api user --jq .login` tells you which identity the session is holding.
+
+A reconnection takes effect in the running session — the credential is not frozen at session
+start, so there is no need to open a new one.
 
 Note that `git fetch` succeeding proves nothing here: this repo is public, so reads need no
 credential at all. Only `push` exercises authorization. Check it directly with
