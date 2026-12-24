@@ -258,7 +258,50 @@ they reach a booked-and-paid reservation without asking you a question, this pha
 
 ---
 
-## Phase 4 — Build the thing you are actually selling (≈12 h)
+## Phase 4 — Build the thing you are actually selling — ✅ DONE
+
+`Reports.jsx` went from a 7-line placeholder to the dashboard the Professional tier is sold on.
+
+| Piece | Where |
+| --- | --- |
+| Aggregation (SQL, not Python loops) | `backend/app/services/reports.py` |
+| Endpoint, company-scoped | `backend/app/api/reports.py` |
+| The page | `frontend/src/pages/Reports.jsx` |
+| Tests | `backend/tests/test_reports.py` (12) |
+
+Shows net revenue by month, the booking funnel, offerings ranked by revenue with occupancy,
+guide workload, and refunds against fees retained. One `GET /reports/dashboard` call feeds the
+whole page: the figures are parts of one picture that must agree, so six requests would render it
+a piece at a time and let the parts disagree mid-load.
+
+**Revenue is what the company kept**, not what it charged: amounts paid on bookings that still
+stand, plus cancellation fees retained on those that were cancelled. A naive `SUM(payments)` read
+6% high on the seeded data by counting refunded money as earned.
+
+Three decisions worth knowing:
+
+- **Scoped by `selling_company_id`, not `created_by`.** `company_usage` scopes by author because
+  it answers a quota question; revenue belongs to whoever sold the departure. A company that
+  schedules another's shared activity keeps that money.
+- **Gated on company-admin, not membership.** This returns revenue and per-guide workload; a
+  field guide has no business reading either. Verified: a guide gets 403, and one company cannot
+  request another's.
+- **Reports is no longer an admin-only route.** It was behind `ProtectedRoute roles={["admin"]}`,
+  which made the feature unreachable for the very customers it is sold to. Authorization lives on
+  the endpoint now, where it can be scoped per company.
+
+Two bugs were found and fixed while building it, both of which looked plausible on screen:
+capacity was counted per booking rather than per departure, reporting a departure that ran 58%
+full as 11%; and upcoming revenue was a `FILTER` on `start_time >= now()` inside a window ending
+today, so it could never match a row. `tests/test_reports.py` pins both — confirmed to fail when
+either is reintroduced.
+
+Charts are hand-rolled SVG. The project has no charting dependency, and adding one for five
+charts would mean a new install step on every checkout for nothing a few `<rect>`s cannot do.
+
+<details>
+<summary>Original Phase 4 plan (≈12 h)</summary>
+
 
 `Reports.jsx` is a placeholder. The Professional tier at $299/month is sold on "analytics
 dashboard." **Right now the demo cannot show the feature the price is attached to.** This is the
@@ -285,6 +328,8 @@ dozen that are noisy.
 data and cross-checks against the underlying tables.
 
 ---
+
+</details>
 
 ## Phase 5 — Make the pricing model visible (≈6 h)
 

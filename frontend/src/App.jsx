@@ -75,11 +75,16 @@ export default function App() {
           <Route path="admin-home" element={<AdminHome />} />
           <Route element={<ProtectedRoute roles={["admin"]} />}>
             <Route path="users" element={<ManageUsers />} />
-            <Route path="reports" element={<Reports />} />
             <Route path="refunds" element={<RefundQueue />} />
           </Route>
 
           {/* Shared */}
+          {/* Reports is NOT admin-only: the analytics dashboard is what the Professional tier is
+              sold on, so a company owner has to be able to open it. GET /reports/dashboard scopes
+              to the caller's own company and refuses anyone who does not administer it (403,
+              which the page renders as a message), so the route only needs to be reachable --
+              the authorisation lives on the endpoint, not here. */}
+          <Route path="reports" element={<Reports />} />
           <Route path="activities" element={<Activities />} />
           <Route path="programs" element={<Programs />} />
           <Route path="create-activity" element={<CreateActivity />} />
