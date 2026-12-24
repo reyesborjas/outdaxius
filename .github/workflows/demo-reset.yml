@@ -20,9 +20,12 @@
 #
 # SETUP (all of it doable from a phone, on github.com):
 #   Settings -> Secrets and variables -> Actions -> New repository secret
-#     DATABASE_URL                 the Neon connection string, as postgresql+psycopg2://...
-#     CREDENTIALS_ENCRYPTION_KEY   the same value the deployment uses
+#     DATABASE_URL   the Neon connection string. Prefer the DIRECT (unpooled) one: Neon's pooler
+#                    is transaction-mode, and the seeder holds one session across many flushes.
 #   Then Actions -> "Reset demo data" -> Run workflow, to seed it the first time.
+#
+# That is the only secret. CREDENTIALS_ENCRYPTION_KEY is NOT needed and is deliberately not read
+# from the deployment: see the step that generates one below.
 
 name: Reset demo data
 
@@ -55,7 +58,6 @@ jobs:
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
       # The seeder's own guard reads this. It is not a secret.
       APP_ENV: demo
       # app/db/config.py refuses to import without these two. They are only used to mint tokens,
@@ -76,18 +78,32 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Fail early if the secrets are missing
+      - name: Fail early if the secret is missing
         # Without this the seeder dies inside SQLAlchemy with a connection error that does not
         # mention the real cause.
         run: |
-          missing=""
-          [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
-          [ -z "$CREDENTIALS_ENCRYPTION_KEY" ] && missing="$missing CREDENTIALS_ENCRYPTION_KEY"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secret(s):$missing"
-            echo "Add them under Settings -> Secrets and variables -> Actions."
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Missing repository secret DATABASE_URL."
+            echo "Add it under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
+
+      - name: Generate a throwaway encryption key
+        # app/db/config.py refuses to import without CREDENTIALS_ENCRYPTION_KEY, so the seeder
+        # needs *a* valid Fernet key -- but not *the* deployment's key, and deliberately not it.
+        #
+        # The only thing this key encrypts here is the demo companies' payment-account rows, and
+        # nothing ever decrypts them: app.services.payments.base.get_provider answers the demo
+        # provider before decrypting anything, precisely because a seeded database moves between
+        # environments that do not share a key. tests/test_payment_provider_factory.py holds that
+        # open; if it ever closes, this job starts failing instead of producing a demo whose
+        # payment button is broken.
+        #
+        # So a fresh key per run is correct, and it keeps the deployment's real key out of
+        # GitHub's secret store, where it would sit for no reason. It also sidesteps the fact
+        # that Vercel marks that variable sensitive and will not read it back to be copied.
+        run: |
+          echo "CREDENTIALS_ENCRYPTION_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" >> "$GITHUB_ENV"
 
       - name: Seed the demo tenants
         run: python -m scripts.seed_demo --reset --customers "${{ inputs.customers || '90' }}"
