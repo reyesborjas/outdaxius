@@ -69,12 +69,19 @@ def get_provider(company_payment_account) -> PaymentProvider:
     from app.services.payments.flow import FlowProvider
     from app.services.payments.demo import DemoProvider
 
+    # The demo provider is answered before anything is decrypted, because it holds no real
+    # credentials -- its row exists only so the account resolves. Decrypting first made the demo
+    # fail in any environment whose CREDENTIALS_ENCRYPTION_KEY differs from the one that wrote
+    # the row: a restored dump, a seeded deployment, a rotated key. decrypt_credentials raises on
+    # a wrong key, so the whole pay -> confirm -> refund path died, which is precisely the path a
+    # demo exists to show.
+    if company_payment_account.provider == "demo":
+        return DemoProvider({}, is_sandbox=company_payment_account.is_sandbox)
+
     credentials = decrypt_credentials(company_payment_account.credentials_encrypted)
 
     if company_payment_account.provider == "flow":
         return FlowProvider(credentials, is_sandbox=company_payment_account.is_sandbox)
-    if company_payment_account.provider == "demo":
-        return DemoProvider(credentials, is_sandbox=company_payment_account.is_sandbox)
 
     raise NotImplementedError(
         f"No provider implementation for '{company_payment_account.provider}' yet -- "
