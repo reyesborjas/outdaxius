@@ -92,6 +92,7 @@ export default function Home() {
                 <a href="/pricing" className="text-decoration-none text-state-neutral">Pricing</a>
                 <a href="/support" className="text-decoration-none text-state-neutral">Support</a>
                 <a href="/privacy" className="text-decoration-none text-state-neutral">Privacy</a>
+                <a href="/credits" className="text-decoration-none text-state-neutral">Photo credits</a>
               </div>
             </div>
             <div className="col-md-4 text-md-end">

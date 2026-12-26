@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api, ApiError } from "../lib/api";
 import { bookableSchedules } from "../lib/schedules";
+import PhotoCredit from "../components/PhotoCredit";
 import CancellationRateBadge from "../components/CancellationRateBadge";
 
 export default function ViewActivityModal({
@@ -238,6 +239,7 @@ export default function ViewActivityModal({
                     </>
                   )}
                 </div>
+                <PhotoCredit url={normalized[centerIdx].url} />
               </div>
             )}
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from pathlib import Path
 
 # Password shared by every seeded account except the platform admin. Deliberately obvious: it goes
 # on the login screen.
@@ -26,10 +27,24 @@ DEMO_PASSWORD = "demo1234"
 ADMIN_PASSWORD_ENV = "DEMO_ADMIN_PASSWORD"
 
 
+PUBLIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public"
+
+
+def photo(title: str) -> str | None:
+    """Path of an offering's real photo, if there is one. Credits: frontend/src/lib/photoCredits.js."""
+    path = f"/demo/{_slug(title)}.jpg"
+    return path if (PUBLIC_DIR / path.lstrip("/")).is_file() else None
+
+
 def activity_image(title: str) -> str:
-    """Path of an activity's illustration, served from frontend/public/demo/."""
+    """The activity's real photo, or its illustration when there is none."""
+    return photo(title) or f"/demo/{_slug(title)}.svg"
+
+
+def _slug(title: str) -> str:
     ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
-    return "/demo/" + re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-") + ".svg"
+    return re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-")
+
 
 # --------------------------------------------------------------------------------------------
 # Tenants

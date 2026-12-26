@@ -474,6 +474,9 @@ def seed_catalogue(db: Session, ctx: dict, types: dict, locations: list[Location
                 catalogue["activities"][company_key][i][0].title
                 for i in activity_idxs[start:] + activity_idxs[:start]
             ]
+            pictures = [(t, D.activity_image(t)) for t in pictured]
+            if D.photo(title):
+                pictures.insert(0, (title, D.photo(title)))
             program = Program(
                 title=title,
                 description=description,
@@ -483,8 +486,8 @@ def seed_catalogue(db: Session, ctx: dict, types: dict, locations: list[Location
                 team_id=team.id,
                 is_shared=False,
                 gallery=[
-                    {"url": D.activity_image(t), "tag": t, "position": i}
-                    for i, t in enumerate(pictured)
+                    {"url": url, "tag": t, "position": i}
+                    for i, (t, url) in enumerate(pictures)
                 ],
                 min_activities=max(2, len(activity_idxs)),
             )

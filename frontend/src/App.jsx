@@ -10,6 +10,7 @@ import Register from "./pages/Register";
 import Activities from "./pages/Activities";
 import Programs from "./pages/Programs";
 import About from "./pages/About";
+import Credits from "./pages/Credits";
 
 import UserHome from "./pages/UserHome";
 import GuideHome from "./pages/GuideHome";
@@ -48,6 +49,7 @@ export default function App() {
       <Route path="/activities" element={<PublicLayout><Activities /></PublicLayout>} />
       <Route path="/programs" element={<PublicLayout><Programs /></PublicLayout>} />
       <Route path="/about" element={<PublicLayout><About /></PublicLayout>} />
+      <Route path="/credits" element={<PublicLayout><Credits /></PublicLayout>} />
       <Route path="/companies/:companyId" element={<PublicLayout><CompanyProfile /></PublicLayout>} />
        <Route path="/accept-invitation" element={<AcceptInvitation />} />
       {/* Dashboard (MainLayout, /main/:email) — gated behind auth */}
