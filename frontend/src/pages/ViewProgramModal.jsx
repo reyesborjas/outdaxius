@@ -6,6 +6,7 @@ import ViewActivityModal from "../pages/ViewActivityModal";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api, ApiError } from "../lib/api";
+import { bookableSchedules } from "../lib/schedules";
 import CancellationRateBadge from "../components/CancellationRateBadge";
 
 function normalizeGallery(g) {
@@ -124,7 +125,7 @@ export default function ViewProgramModal({ program, onClose }) {
     if (!program?.id) return;
     api
       .get(`/program-schedules/?program_id=${program.id}`, { skipAuth: !token })
-      .then((rows) => setSchedules(Array.isArray(rows) ? rows : []))
+      .then((rows) => setSchedules(bookableSchedules(rows)))
       .catch(() => setSchedules([]));
   }, [program?.id, token]);
 

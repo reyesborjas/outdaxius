@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api, ApiError } from "../lib/api";
+import { bookableSchedules } from "../lib/schedules";
 import CancellationRateBadge from "../components/CancellationRateBadge";
 
 export default function ViewActivityModal({
@@ -106,7 +107,7 @@ export default function ViewActivityModal({
         const clean = arr
           .filter((s) => !s.program_schedule_id && !s.program_id)
           .filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i);
-        setSchedules(clean);
+        setSchedules(bookableSchedules(clean));
       })
       .catch(() => setSchedules([]))
       .finally(() => setLoadingSchedules(false));

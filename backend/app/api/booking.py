@@ -1,4 +1,5 @@
 # app/api/booking.py
+from datetime import datetime, timezone
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -24,6 +25,17 @@ router = APIRouter()
 @router.get("/", response_model=List[BookingOut])
 def list_bookings(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
     return db.query(Booking).filter(Booking.user_id == current.id).all()
+
+def ensure_departure_is_bookable(schedule) -> None:
+    """Refuse a departure that already left or was called off."""
+    start = schedule.start_time
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if start <= datetime.now(timezone.utc):
+        raise HTTPException(400, "This departure has already started")
+    if schedule.status == "canceled":
+        raise HTTPException(400, "This departure was cancelled")
+
 
 @router.post("/", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def create_booking(payload: BookingCreate, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
@@ -55,6 +67,7 @@ def create_booking(payload: BookingCreate, db: Session = Depends(get_db), curren
         sched = db.query(ActivitySchedule).filter(ActivitySchedule.id == act_id).first()
         if not sched:
             raise HTTPException(404, "Activity schedule not found")
+        ensure_departure_is_bookable(sched)
 
         exists = db.query(Booking).filter(
             Booking.user_id == current.id,
@@ -92,6 +105,7 @@ def create_booking(payload: BookingCreate, db: Session = Depends(get_db), curren
     parent = db.query(ProgramSchedule).filter(ProgramSchedule.id == prog_id).first()
     if not parent:
         raise HTTPException(404, "Program schedule not found")
+    ensure_departure_is_bookable(parent)
 
     exists = db.query(Booking).filter(
         Booking.user_id == current.id,
