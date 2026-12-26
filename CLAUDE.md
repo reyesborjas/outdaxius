@@ -4,8 +4,10 @@ Personal project of José Borjas. **Not** a Servinteg / Kaizen360 project — se
 before pushing or deploying anything.
 
 The product, brand and future company are called **Outdaz** (renamed from Outdaxius on 2026-12-26).
-Always write Outdaz in anything a person reads. `outdaxius` survives only in infrastructure names:
-the GitHub repo, the Vercel project and domain, and local database names.
+Always write Outdaz in anything a person reads. The Vercel project is `outdaz`, served at
+https://outdaz.vercel.app; https://outdaxius.vercel.app still works and must stay in `CORS_ORIGINS`
+while it does. The GitHub repo is being renamed to `outdaz` by José (a session cannot do it), and
+GitHub redirects the old name. Local database names keep `outdaxius`.
 
 ## Language
 
@@ -17,18 +19,17 @@ No voseo or South American regionalisms ("tenés", "podés", "agendá", "dale", 
 
 | | |
 | --- | --- |
-| GitHub repo | `reyesborjas/outdaxius` |
+| GitHub repo | `reyesborjas/outdaz` (`reyesborjas/outdaxius` until renamed) |
 | GitHub account | **`reyesborjas`** (personal) — *not* `Servinteg` |
 | Commit author | José Borjas `<reyesborjas@gmail.com>` |
-| Backend deploy | Render |
-| Frontend deploy | Vercel |
+| Deploy | Vercel, frontend and backend, from `main` (`vercel.json`) |
 | AWS | **Not used.** AWS belongs to Servinteg and is for Kaizen360 only. |
 
 If a push is refused with `403` and "Claude doesn't have GitHub access", work through these three
 in order. All of them were needed once, and the third is the one that is easy to miss:
 
 1. **The app is installed on the repo's owner.** It needs an installation on **`reyesborjas`**
-   with `outdaxius` selected; one on `Servinteg` does not cover it. Both can be installed at
+   with this repo selected; one on `Servinteg` does not cover it. Both can be installed at
    once — they coexist, and GitHub applies whichever matches the repo's owner.
 2. **No pending permission request.** At github.com/settings/installations → Claude, a banner
    reading "Claude is requesting an update to its permissions" means the app is still running on
@@ -45,7 +46,7 @@ start, so there is no need to open a new one.
 
 Note that `git fetch` succeeding proves nothing here: this repo is public, so reads need no
 credential at all. Only `push` exercises authorization. Check it directly with
-`gh api repos/reyesborjas/outdaxius --jq .permissions.push`.
+`gh api repos/{owner}/{repo} --jq .permissions.push`.
 
 ## Stack
 
