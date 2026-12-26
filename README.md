@@ -1,4 +1,4 @@
-﻿# Outdaxius
+﻿# Outdaz
 
 **ES:**  
 - Frontend: React + Vite + Tailwind (`frontend`).  

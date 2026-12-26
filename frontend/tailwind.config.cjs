@@ -1,4 +1,4 @@
-﻿/** Tailwind config with Outdaxius palette */
+﻿/** Tailwind config with Outdaz palette */
 module.exports = {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {

@@ -139,7 +139,7 @@ def main() -> int:
 
         section("No named login lands on an empty screen")
         by_email = {u.email: u for u in db.query(User).all()}
-        client = by_email.get("client@outdaxius.demo")
+        client = by_email.get("client@outdaz.demo")
         guide = by_email.get("guide@andes.demo")
         owner = by_email.get("owner@andes.demo")
 

@@ -7,7 +7,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.routes import router as apirouter
 
-app = FastAPI(title="Outdaxius API")
+app = FastAPI(title="Outdaz API")
 
 # Read allowed origins from env var, comma-separated, falling back to local dev
 origins = os.getenv(

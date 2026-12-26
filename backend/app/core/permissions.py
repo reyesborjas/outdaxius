@@ -2,7 +2,7 @@
 """
 Centralized authorisation.
 
-Two independent axes, per the Outdaxius spec — never conflate them:
+Two independent axes, per the Outdaz spec — never conflate them:
   - COMMERCIAL authority: company_members.is_admin (billing, licensing, creating teams, hiring,
     invitations). The holder need not be a guide at all.
   - OPERATIONAL authority: team_members.role_level, 1 (most power) to 4 (least). Cascading: every

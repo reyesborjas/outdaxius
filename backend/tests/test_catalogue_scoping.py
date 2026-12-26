@@ -294,7 +294,7 @@ def test_a_traveller_still_sees_an_activity_they_booked_after_it_stops_selling(c
 
 # --- admin ----------------------------------------------------------------------------------
 def test_platform_admin_sees_everything(client, db, world):
-    admin = make_user(db, role="admin", email="admin@outdaxius.test.cl")
+    admin = make_user(db, role="admin", email="admin@outdaz.test.cl")
     seen = titles(client.get("/api/activities/", headers=auth(admin)))
     for title in ("Public Trek", "Private Draft", "Past Only", "Patagonia Kayak Trip"):
         assert title in seen

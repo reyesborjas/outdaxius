@@ -11,8 +11,8 @@ export default function PublicHeader() {
     <header className="border-bottom bg-surface-snow shadow-card">
       <div className="container-xl d-flex align-items-center justify-content-between py-3">
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          <Link to="/"><img src={logo} alt="Outdaxius Logo" style={{ height: "55px" }} /></Link>
-          <h1 className="text-h2 text-role-admin mb-0">Outdaxius</h1>
+          <Link to="/"><img src={logo} alt="Outdaz Logo" style={{ height: "55px" }} /></Link>
+          <h1 className="text-h2 text-role-admin mb-0">Outdaz</h1>
         </div>
         <nav className="d-flex align-items-center gap-3 text-body fw-medium">
           {!user && <Link to="/login" className="text-role-admin text-decoration-none">Login</Link>}

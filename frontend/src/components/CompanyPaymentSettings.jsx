@@ -84,7 +84,7 @@ export default function CompanyPaymentSettings({ companyId, token }) {
       <div className="card-body">
         <h5 className="card-title mb-3">Payment Accounts</h5>
         <p className="text-muted small">
-          This company is its own merchant of record — Outdaxius never holds funds. A schedule
+          This company is its own merchant of record — Outdaz never holds funds. A schedule
           cannot be published for sale until an account here is verified.
         </p>
 

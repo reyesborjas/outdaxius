@@ -13,7 +13,7 @@ from app.models.location import Location
 from app.schemas.location import LocationOut, LocationResolveIn
 
 router = APIRouter()
-UA = {"User-Agent": "outdaxius/1.0 (support@outdaxius.local)"}
+UA = {"User-Agent": "outdaz/1.0 (support@outdaz.local)"}
 NOMINATIM = "https://nominatim.openstreetmap.org"
 
 # ---------- Inbound models (local, sin depender de schemas pydantic globales) ----------

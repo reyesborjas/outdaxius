@@ -1,4 +1,4 @@
-﻿# Outdaxius Backend
+﻿# Outdaz Backend
 
 **ES:** FastAPI + SQLAlchemy + PostgreSQL.  
 **EN:** FastAPI + SQLAlchemy + PostgreSQL.

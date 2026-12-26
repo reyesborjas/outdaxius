@@ -45,7 +45,7 @@ export default function MainLayout() {
   return (
     <div className={`app-shell role-${role || "client"}`}>
       <aside className="app-sidebar d-flex flex-column p-3">
-        <h1 className="text-h1 mb-1 role-heading">Outdaxius</h1>
+        <h1 className="text-h1 mb-1 role-heading">Outdaz</h1>
         <div className="role-underline" />
 
         {role === "admin" && (

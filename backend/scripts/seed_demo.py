@@ -1,6 +1,6 @@
 # backend/scripts/seed_demo.py
 """
-Seed the Outdaxius demo tenant set.
+Seed the Outdaz demo tenant set.
 
 An empty database is the single most common reason a technical demo fails: every page renders an
 empty state, and the prospect concludes the product does not work. This script produces a
@@ -631,7 +631,7 @@ def seed_bookings(db: Session, ctx: dict, schedules: dict, customers: list[User]
     """Bookings across every terminal state, with payments and -- where cancelled -- fees and
     refunds computed by the real cancellation service rather than written by hand.
 
-    The named customer login (client@outdaxius.demo) is given its own bookings in several states
+    The named customer login (client@outdaz.demo) is given its own bookings in several states
     so that logging in as the customer shows a populated trip history rather than an empty one.
     """
     stats = {"bookings": 0, "payments": 0, "cancelled": 0, "refunded": 0, "fees": Decimal("0")}
@@ -990,7 +990,7 @@ def seed_inbox(db: Session, ctx: dict, customers: list[User]) -> dict:
 # ------------------------------------------------------------------------------------------
 def print_summary(db: Session, ctx: dict, stats: dict) -> None:
     print("\n" + "=" * 78)
-    print("OUTDAXIUS DEMO DATA SEEDED")
+    print("OUTDAZ DEMO DATA SEEDED")
     print("=" * 78)
 
     print("\nTenants")
@@ -1056,7 +1056,7 @@ def admin_password() -> str:
 # Entry point
 # ------------------------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Seed the Outdaxius demo dataset.")
+    parser = argparse.ArgumentParser(description="Seed the Outdaz demo dataset.")
     parser.add_argument("--reset", action="store_true", help="Purge existing demo data, then seed.")
     parser.add_argument("--purge", action="store_true", help="Purge existing demo data and exit.")
     parser.add_argument("--customers", type=int, default=90, help="Number of demo customers.")

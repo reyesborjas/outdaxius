@@ -65,7 +65,7 @@ class FlowProvider(PaymentProvider):
         params = {
             "apiKey": self.api_key,
             "commerceOrder": str(booking_id),
-            "subject": f"Outdaxius booking {booking_id}",
+            "subject": f"Outdaz booking {booking_id}",
             "currency": currency,
             "amount": str(int(amount)),  # whole units -- CLP has no minor unit, never *100
             "urlConfirmation": confirmation_url,

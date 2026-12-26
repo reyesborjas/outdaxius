@@ -1,4 +1,4 @@
-# Outdaxius Demo — Setup
+# Outdaz Demo — Setup
 
 How to get a fully populated demo database from nothing. Roughly ten minutes on a clean machine.
 
@@ -98,9 +98,9 @@ the account gets a random password and nobody can log in as it.
 | --- | --- |
 | `owner@andes.demo` | Company owner — revenue, staffing, refunds, settings |
 | `guide@andes.demo` | Field guide — my assignments, my schedule |
-| `client@outdaxius.demo` | Customer — search, book, pay, cancel |
+| `client@outdaz.demo` | Customer — search, book, pay, cancel |
 | `owner@patagonia.demo` | Freemium owner — usage meters, plan limits, upgrade path |
-| `admin@outdaxius.demo` | Platform admin — cross-tenant view |
+| `admin@outdaz.demo` | Platform admin — cross-tenant view |
 
 Every other seeded account (guides, ~90 customers) uses the same password.
 

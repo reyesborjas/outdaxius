@@ -1,7 +1,11 @@
-# Outdaxius / Outdaz
+# Outdaz
 
 Personal project of José Borjas. **Not** a Servinteg / Kaizen360 project — see Routing below
 before pushing or deploying anything.
+
+The product, brand and future company are called **Outdaz** (renamed from Outdaxius on 2026-12-26).
+Always write Outdaz in anything a person reads. `outdaxius` survives only in infrastructure names:
+the GitHub repo, the Vercel project and domain, and local database names.
 
 ## Language
 

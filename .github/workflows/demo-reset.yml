@@ -24,7 +24,7 @@
 #                    is transaction-mode, and the seeder holds one session across many flushes.
 #   Then Actions -> "Reset demo data" -> Run workflow, to seed it the first time.
 #
-#     DEMO_ADMIN_PASSWORD   optional, 12+ characters: the password of admin@outdaxius.demo. Without
+#     DEMO_ADMIN_PASSWORD   optional, 12+ characters: the password of admin@outdaz.demo. Without
 #                    it that account gets a random one and nobody can log in as it.
 #
 # CREDENTIALS_ENCRYPTION_KEY is NOT needed and is deliberately not read

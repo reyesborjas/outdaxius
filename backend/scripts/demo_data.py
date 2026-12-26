@@ -1,6 +1,6 @@
 # backend/scripts/demo_data.py
 """
-The literal content of the Outdaxius demo: tenants, people, places, activities and programs.
+The literal content of the Outdaz demo: tenants, people, places, activities and programs.
 
 Kept separate from scripts/seed_demo.py so the *narrative* (which is what a salesperson tunes
 before a call) is editable without touching the *mechanics* (transactions, ordering, idempotency).
@@ -137,7 +137,7 @@ DEMO_LOGINS = [
     },
     {
         "key": "client",
-        "email": "client@outdaxius.demo",
+        "email": "client@outdaz.demo",
         "first_name": "Tomás",
         "last_name": "Vergara",
         "display_name": "Tomás Vergara",
@@ -167,7 +167,7 @@ DEMO_LOGINS = [
     },
     {
         "key": "admin",
-        "email": "admin@outdaxius.demo",
+        "email": "admin@outdaz.demo",
         "first_name": "Paula",
         "last_name": "Sandoval",
         "display_name": "Paula Sandoval",

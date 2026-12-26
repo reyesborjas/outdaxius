@@ -1,4 +1,4 @@
-# Outdaxius — Demo Build Runbook
+# Outdaz — Demo Build Runbook
 
 **Goal:** not a production-ready SaaS. A *complex, live, believable demo* that a prospective
 customer can be walked through in 15 minutes and can then click around unaccompanied for a week.
@@ -135,8 +135,8 @@ screen** (Phase 3.2):
 | --- | --- | --- |
 | `owner@andes.demo` | Company owner | Full admin: revenue, staffing, refunds, settings |
 | `guide@andes.demo` | Guide | The staff view: my assignments, my schedule |
-| `client@outdaxius.demo` | Customer | Search → book → pay → cancel, end to end |
-| `admin@outdaxius.demo` | Super admin | Platform-level view across all three tenants |
+| `client@outdaz.demo` | Customer | Search → book → pay → cancel, end to end |
+| `admin@outdaz.demo` | Super admin | Platform-level view across all three tenants |
 
 The four-account structure *is* the demo. Each one is a different act in the story.
 
@@ -226,7 +226,7 @@ This is the phase that converts "a working app" into "a demo that sells." Three 
 `frontend/src/pages/Home.jsx` is 106 lines and is currently the first thing a prospect sees.
 Rebuild it as a real landing page:
 
-- One-line positioning: what Outdaxius does, for whom, in plain language.
+- One-line positioning: what Outdaz does, for whom, in plain language.
 - 4–6 capability cards drawn from what actually exists — bookings, guide assignment with
   conflict detection, cancellation policy + automated refunds, multi-tenant companies, maps,
   plan limits. **Do not advertise anything not seeded and clickable.** A demo that promises
@@ -253,7 +253,7 @@ is when the actual buying decision gets made internally.
 Also add a persistent **"DEMO — data resets nightly"** banner. It sets expectations, removes fear
 of breaking things, and quietly explains any weirdness.
 
-**Acceptance:** hand the URL to someone who has never seen Outdaxius, say nothing, and watch. If
+**Acceptance:** hand the URL to someone who has never seen Outdaz, say nothing, and watch. If
 they reach a booked-and-paid reservation without asking you a question, this phase is done.
 
 ---

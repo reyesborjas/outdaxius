@@ -96,7 +96,7 @@ export default function Home() {
             </div>
             <div className="col-md-4 text-md-end">
               <p className="text-small text-state-neutral mb-0">
-                © {new Date().getFullYear()} Outdaxius - Tourism Management Platform
+                © {new Date().getFullYear()} Outdaz - Tourism Management Platform
               </p>
             </div>
           </div>
