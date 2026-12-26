@@ -268,7 +268,7 @@ function CatalogueHealth({ catalogue }) {
       {catalogue.no_upcoming_departure > 0 && (
         <p className="small mb-1">
           <strong>{catalogue.no_upcoming_departure}</strong> no tienen ninguna salida futura
-          programada. Agendá una fecha y vuelven a aparecer.
+          programada. Al agregar una fecha vuelven a aparecer.
         </p>
       )}
 

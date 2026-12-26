@@ -3,6 +3,12 @@
 Personal project of José Borjas. **Not** a Servinteg / Kaizen360 project — see Routing below
 before pushing or deploying anything.
 
+## Language
+
+When writing in Spanish, use neutral, non-regional Spanish: replies, UI text, docs and messages.
+No voseo or South American regionalisms ("tenés", "podés", "agendá", "dale", "acá"); write
+"tienes", "puedes", "agrega", "aquí". Requested by José on 2026-12-26.
+
 ## Routing
 
 | | |
