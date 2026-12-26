@@ -90,7 +90,9 @@ npm install && npm run dev                        # frontend on :5173
 
 ## Demo logins
 
-Password for every account: **`demo1234`**
+Password for every account except the admin: **`demo1234`**. The admin's is private: it comes from
+`DEMO_ADMIN_PASSWORD` when seeding (a GitHub Actions secret in production). Without that variable
+the account gets a random password and nobody can log in as it.
 
 | Email | Role in the story |
 | --- | --- |

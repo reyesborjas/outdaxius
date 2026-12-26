@@ -128,7 +128,7 @@ For **Andes Expeditions** specifically, seed enough to survive scrutiny:
 
 ### 1.3 Demo accounts
 
-Seed four logins with one shared, obvious password (`demo1234`) and put them **on the login
+Seed four logins with one shared, obvious password (`demo1234`; the admin's is private) and put them **on the login
 screen** (Phase 3.2):
 
 | Email | Role | What the prospect sees |

@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import os
 import random
+import secrets
 import sys
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -237,7 +238,7 @@ def seed_locations(db: Session) -> list[Location]:
 # ------------------------------------------------------------------------------------------
 # People and tenants
 # ------------------------------------------------------------------------------------------
-def seed_users_and_companies(db: Session, password_hash: str) -> dict:
+def seed_users_and_companies(db: Session, password_hash: str, admin_hash: str) -> dict:
     """Create the four named logins, the supporting guide roster, and the three tenants with
     their teams, memberships and demo payment accounts."""
     ctx: dict = {"users": {}, "companies": {}, "teams": {}, "guides": {}}
@@ -246,7 +247,7 @@ def seed_users_and_companies(db: Session, password_hash: str) -> dict:
     for login in D.DEMO_LOGINS:
         user = User(
             email=login["email"],
-            password_hash=password_hash,
+            password_hash=admin_hash if login["role"] == "admin" else password_hash,
             display_name=login["display_name"],
             first_name=login["first_name"],
             last_name=login["last_name"],
@@ -453,7 +454,7 @@ def seed_catalogue(db: Session, ctx: dict, types: dict, locations: list[Location
                 guide_leader=leader.id,
                 team_id=team.id,
                 is_shared=False,
-                gallery=[],
+                gallery=[{"url": D.activity_image(title), "tag": title, "position": 0}],
             )
             db.add(activity)
             db.flush()
@@ -465,7 +466,14 @@ def seed_catalogue(db: Session, ctx: dict, types: dict, locations: list[Location
         creator = ctx["owners"].get(company_key) or staff[0]
         catalogue["programs"][company_key] = []
 
-        for title, type_name, activity_idxs, price, min_p, max_p, description in specs:
+        for n, (title, type_name, activity_idxs, price, min_p, max_p, description) in enumerate(specs):
+            # The pictures of the activities it bundles, starting at a different one per program
+            # so that neighbouring cards do not share a cover.
+            start = n % len(activity_idxs)
+            pictured = [
+                catalogue["activities"][company_key][i][0].title
+                for i in activity_idxs[start:] + activity_idxs[:start]
+            ]
             program = Program(
                 title=title,
                 description=description,
@@ -474,7 +482,10 @@ def seed_catalogue(db: Session, ctx: dict, types: dict, locations: list[Location
                 guide_leader=random.choice(staff).id,
                 team_id=team.id,
                 is_shared=False,
-                gallery=[],
+                gallery=[
+                    {"url": D.activity_image(t), "tag": t, "position": i}
+                    for i, t in enumerate(pictured)
+                ],
                 min_activities=max(2, len(activity_idxs)),
             )
             db.add(program)
@@ -1024,11 +1035,21 @@ def print_summary(db: Session, ctx: dict, stats: dict) -> None:
           f"{stats['inbox']['invitations']} open invitations")
 
     print("\n" + "-" * 78)
-    print("DEMO LOGINS   (password for every account below: " + D.DEMO_PASSWORD + ")")
+    print("DEMO LOGINS   (password: " + D.DEMO_PASSWORD + "; the admin's is private)")
     print("-" * 78)
     for login in D.DEMO_LOGINS:
         print(f"  {login['email']:<28} {login['blurb']}")
     print("-" * 78 + "\n")
+
+
+def admin_password() -> str:
+    """The platform admin's password: private, or random and therefore unusable."""
+    password = os.getenv(D.ADMIN_PASSWORD_ENV, "")
+    if not password:
+        return secrets.token_urlsafe(32)
+    if len(password) < 12 or password == D.DEMO_PASSWORD:
+        raise SystemExit(f"{D.ADMIN_PASSWORD_ENV} must be at least 12 characters long.")
+    return password
 
 
 # ------------------------------------------------------------------------------------------
@@ -1042,6 +1063,7 @@ def main() -> int:
     args = parser.parse_args()
 
     assert_safe_environment()
+    admin_hash = get_password_hash(admin_password())  # before the purge: a bad value changes nothing
 
     random.seed(SEED)
     Faker.seed(SEED)
@@ -1062,14 +1084,14 @@ def main() -> int:
                 return 1
             purge_demo_data(db)
 
-        # One Argon2 hash, reused for every seeded account. Argon2 is deliberately slow
+        # One Argon2 hash, reused for every seeded account but the admin. Argon2 is deliberately slow
         # (~50ms/hash by design); hashing the same demo password 120 times would add minutes to
         # every run for no benefit whatsoever.
         password_hash = get_password_hash(D.DEMO_PASSWORD)
 
         types = seed_types(db)
         locations = seed_locations(db)
-        ctx = seed_users_and_companies(db, password_hash)
+        ctx = seed_users_and_companies(db, password_hash, admin_hash)
         customers = seed_customers(db, password_hash, args.customers)
         catalogue = seed_catalogue(db, ctx, types, locations)
         schedules = seed_schedules(db, ctx, catalogue)

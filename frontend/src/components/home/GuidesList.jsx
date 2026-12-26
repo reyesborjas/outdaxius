@@ -16,7 +16,7 @@ export default function GuidesList() {
             <div className="card-body d-flex flex-column">
               <div className="mb-3">
                 <img
-                  src={g.profile?.avatar_url || g.profile_picture || "/placeholder-avatar.png"}
+                  src={g.profile?.avatar_url || g.profile_picture || "/placeholder-avatar.svg"}
                   alt={g.display_name || g.first_name || "Guide"}
                   className="rounded-circle"
                   style={{ width: 80, height: 80, objectFit: "cover" }}

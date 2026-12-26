@@ -24,7 +24,10 @@
 #                    is transaction-mode, and the seeder holds one session across many flushes.
 #   Then Actions -> "Reset demo data" -> Run workflow, to seed it the first time.
 #
-# That is the only secret. CREDENTIALS_ENCRYPTION_KEY is NOT needed and is deliberately not read
+#     DEMO_ADMIN_PASSWORD   optional, 12+ characters: the password of admin@outdaxius.demo. Without
+#                    it that account gets a random one and nobody can log in as it.
+#
+# CREDENTIALS_ENCRYPTION_KEY is NOT needed and is deliberately not read
 # from the deployment: see the step that generates one below.
 
 name: Reset demo data
@@ -58,6 +61,7 @@ jobs:
 
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
       # The seeder's own guard reads this. It is not a secret.
       APP_ENV: demo
       # app/db/config.py refuses to import without these two. They are only used to mint tokens,

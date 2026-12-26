@@ -13,8 +13,23 @@ volume matters more than plausibility.
 """
 from __future__ import annotations
 
-# Password shared by every seeded account. Deliberately obvious: it goes on the login screen.
+import re
+import unicodedata
+
+# Password shared by every seeded account except the platform admin. Deliberately obvious: it goes
+# on the login screen.
 DEMO_PASSWORD = "demo1234"
+
+# The platform admin sees and edits every tenant, so its password must never be in this public
+# repository. It comes from this environment variable; without it the account gets a random
+# password and nobody can log in as it.
+ADMIN_PASSWORD_ENV = "DEMO_ADMIN_PASSWORD"
+
+
+def activity_image(title: str) -> str:
+    """Path of an activity's illustration, served from frontend/public/demo/."""
+    ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    return "/demo/" + re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-") + ".svg"
 
 # --------------------------------------------------------------------------------------------
 # Tenants

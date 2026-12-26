@@ -18,7 +18,9 @@ Usage:
 """
 from __future__ import annotations
 
+import os
 import sys
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -36,6 +38,7 @@ from app.models.membership_request import MembershipRequest
 from app.models.payment import Payment
 from app.models.program_schedule import ProgramSchedule
 from app.models.programs import Program
+from app.models.team import Team
 from app.models.user import User
 from app.services.assignments import check_schedule_conflict
 from app.services.company_usage import historical_usage
@@ -89,10 +92,36 @@ def main() -> int:
         section("Demo logins authenticate")
         for login in D.DEMO_LOGINS:
             user = db.query(User).filter(User.email == login["email"]).first()
+            if login["role"] == "admin":
+                private = os.getenv(D.ADMIN_PASSWORD_ENV)
+                check(
+                    f"{login['email']} rejects the public password",
+                    user is not None and not verify_password(D.DEMO_PASSWORD, user.password_hash),
+                )
+                if private:
+                    check(
+                        f"{login['email']} accepts the private one",
+                        user is not None and verify_password(private, user.password_hash),
+                    )
+                continue
             check(
                 login["email"],
                 user is not None and verify_password(D.DEMO_PASSWORD, user.password_hash),
             )
+
+        section("Every offering has a picture")
+        pictures = Path(__file__).resolve().parents[2] / "frontend" / "public"
+        for model in (Activity, Program):
+            offerings = (
+                db.query(model).join(Team, model.team_id == Team.id)
+                .filter(Team.company_id.in_(demo_ids)).all()
+            )
+            missing = [
+                o.title for o in offerings
+                if not o.gallery
+                or any(not (pictures / g["url"].lstrip("/")).is_file() for g in o.gallery)
+            ]
+            check(model.__tablename__, bool(offerings) and not missing, ", ".join(missing))
 
         section("Tenants exist with a catalogue")
         for spec in D.COMPANIES:
