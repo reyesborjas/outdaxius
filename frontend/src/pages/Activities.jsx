@@ -30,6 +30,9 @@ export default function Activities() {
   const location = useLocation();
   const navigate = useNavigate();
   const inDashboard = location.pathname.startsWith("/main/");
+  // Staff manage their own company's catalogue here. A client has no company, so for them the same
+  // page inside the dashboard is a search of the public catalogue.
+  const backOffice = inDashboard && (user?.role === "guide" || user?.role === "admin");
   const dashBase = useMemo(
     () => (user?.email ? `/main/${encodeURIComponent(user.email)}` : "/main"),
     [user?.email]
@@ -49,7 +52,7 @@ export default function Activities() {
   useEffect(() => {
     let alive = true;
     api
-      .get(`/activities/${inDashboard ? "?mine_only=true" : ""}`, { skipAuth: !token })
+      .get(`/activities/${backOffice ? "?mine_only=true" : ""}`, { skipAuth: !token })
       .then((rows) => {
         if (!alive) return;
         const data = (Array.isArray(rows) ? rows : []).map((a) => ({
@@ -67,7 +70,7 @@ export default function Activities() {
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, backOffice]);
 
   // Bulk-fetch schedules once so each card can show an "N upcoming" badge without an N+1
   // request-per-card. Public/unscoped on purpose -- this is the customer-facing browse view.
@@ -131,7 +134,7 @@ const runSearch = async ({ query }) => {
   setSearching(true);
   try {
     const arr = await api.get(
-      `/activities/search?q=${encodeURIComponent(text)}${inDashboard ? "&mine_only=true" : ""}`,
+      `/activities/search?q=${encodeURIComponent(text)}${backOffice ? "&mine_only=true" : ""}`,
       { skipAuth: !token }
     );
     const normalized = (arr || []).map(a => ({

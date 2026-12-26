@@ -33,6 +33,9 @@ export default function Programs() {
   const location = useLocation();
   const navigate = useNavigate();
   const inDashboard = location.pathname.startsWith("/main/");
+  // Staff manage their own company's catalogue here. A client has no company, so for them the same
+  // page inside the dashboard is a search of the public catalogue.
+  const backOffice = inDashboard && (user?.role === "guide" || user?.role === "admin");
   const dashBase = useMemo(
     () => (user?.email ? `/main/${encodeURIComponent(user.email)}` : "/main"),
     [user?.email]
@@ -51,7 +54,7 @@ export default function Programs() {
   useEffect(() => {
     let alive = true;
     api
-      .get(`/programs/${inDashboard ? "?mine_only=true" : ""}`, { skipAuth: !inDashboard })
+      .get(`/programs/${backOffice ? "?mine_only=true" : ""}`, { skipAuth: !inDashboard })
       .then((data) => {
         if (!alive) return;
         const normal = (Array.isArray(data) ? data : []).map((p) => ({
@@ -69,7 +72,7 @@ export default function Programs() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [inDashboard, backOffice]);
 
   // Bulk-fetch schedules once so each card can show an "N upcoming" badge without an N+1
   // request-per-card. Public/unscoped on purpose -- this is the customer-facing browse view.
