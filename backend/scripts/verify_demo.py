@@ -10,6 +10,9 @@ Every check is phrased as something a viewer would see on a call, not as an inte
 Where possible the check calls the same service the application calls, so a passing run means the
 feature works, not merely that rows exist.
 
+Everything is scoped to the demo companies. The deployed database also holds other companies, and
+their old departures or missing payment accounts say nothing about whether the demo is showable.
+
 Usage:
     python -m scripts.verify_demo          # exits non-zero if any check fails
 """
@@ -18,6 +21,8 @@ from __future__ import annotations
 import sys
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+
+from sqlalchemy import or_
 
 from app.core.security import verify_password
 from app.db.session import SessionLocal
@@ -29,6 +34,7 @@ from app.models.company import Company
 from app.models.invitation import InvitationCode
 from app.models.membership_request import MembershipRequest
 from app.models.payment import Payment
+from app.models.program_schedule import ProgramSchedule
 from app.models.programs import Program
 from app.models.user import User
 from app.services.assignments import check_schedule_conflict
@@ -58,6 +64,28 @@ def main() -> int:
     db = SessionLocal()
     now = datetime.now(timezone.utc)
     try:
+        demo_companies = (
+            db.query(Company).filter(Company.name.in_([c["name"] for c in D.COMPANIES])).all()
+        )
+        demo_ids = [c.id for c in demo_companies]
+        departures = db.query(ActivitySchedule).filter(
+            ActivitySchedule.selling_company_id.in_(demo_ids)
+        )
+        bookings = db.query(Booking).filter(
+            or_(
+                Booking.activity_schedule_id.in_(
+                    db.query(ActivitySchedule.id).filter(
+                        ActivitySchedule.selling_company_id.in_(demo_ids)
+                    )
+                ),
+                Booking.program_schedule_id.in_(
+                    db.query(ProgramSchedule.id).filter(
+                        ProgramSchedule.selling_company_id.in_(demo_ids)
+                    )
+                ),
+            )
+        )
+
         section("Demo logins authenticate")
         for login in D.DEMO_LOGINS:
             user = db.query(User).filter(User.email == login["email"]).first()
@@ -107,23 +135,23 @@ def main() -> int:
             check("owner has an inbox", reqs > 0 and invs > 0, f"{reqs} requests, {invs} invites")
 
         section("Money is coherent")
-        total = db.query(Booking).count()
-        cancelled = db.query(Booking).filter(Booking.status == "cancelled").count()
+        total = bookings.count()
+        cancelled = bookings.filter(Booking.status == "cancelled").count()
         pct = (cancelled * 100 // total) if total else 0
         check("cancellation rate is plausible", 5 <= pct <= 25, f"{cancelled}/{total} = {pct}%")
 
         missing_fee = (
-            db.query(Booking)
-            .filter(Booking.status == "cancelled", Booking.cancellation_fee.is_(None))
-            .count()
+            bookings.filter(
+                Booking.status == "cancelled", Booking.cancellation_fee.is_(None)
+            ).count()
         )
         check("every cancellation carries a computed fee", missing_fee == 0, f"{missing_fee} missing")
 
-        negative = db.query(Booking).filter(Booking.refund_amount < 0).count()
+        negative = bookings.filter(Booking.refund_amount < 0).count()
         check("no negative refunds", negative == 0)
 
         mismatched = 0
-        for booking in db.query(Booking).filter(Booking.status == "cancelled").all():
+        for booking in bookings.filter(Booking.status == "cancelled").all():
             payment = db.query(Payment).filter(Payment.booking_id == booking.id).first()
             if payment is None or booking.cancellation_fee is None or booking.refund_amount is None:
                 continue
@@ -152,13 +180,11 @@ def main() -> int:
                 if anchor is None:
                     continue
                 candidates = (
-                    db.query(ActivitySchedule)
-                    .filter(
+                    departures.filter(
                         ActivitySchedule.id != anchor.id,
                         ActivitySchedule.start_time < anchor.end_time,
                         ActivitySchedule.end_time > anchor.start_time,
-                    )
-                    .all()
+                    ).all()
                 )
                 for candidate in candidates:
                     if check_schedule_conflict(db, guide.id, candidate):
@@ -172,7 +198,7 @@ def main() -> int:
             f"assign the guide to schedule {conflict[1]}" if conflict else "none found",
         )
 
-        basic = db.query(Company).filter(Company.license_tier == "basic").first()
+        basic = next((c for c in demo_companies if c.license_tier == "basic"), None)
         if basic:
             usage = historical_usage(db, basic.id)
             limits = get_limits_for_tier(basic.license_tier)
@@ -185,7 +211,7 @@ def main() -> int:
             )
 
         section("Payment rail is wired")
-        for company in db.query(Company).all():
+        for company in demo_companies:
             account = get_any_charges_enabled_account(db, company.id)
             check(
                 f"{company.name} can take payment",
@@ -194,18 +220,18 @@ def main() -> int:
             )
 
         section("Dates are anchored to today")
-        past = db.query(ActivitySchedule).filter(ActivitySchedule.start_time < now).count()
-        upcoming = db.query(ActivitySchedule).filter(ActivitySchedule.start_time >= now).count()
+        past = departures.filter(ActivitySchedule.start_time < now).count()
+        upcoming = departures.filter(ActivitySchedule.start_time >= now).count()
         check("history exists for reports", past >= 20, f"{past} past departures")
         check("upcoming work exists for dashboards", upcoming >= 20, f"{upcoming} upcoming")
 
-        oldest = db.query(ActivitySchedule).order_by(ActivitySchedule.start_time).first()
+        oldest = departures.order_by(ActivitySchedule.start_time).first()
         if oldest:
             age_days = (now - oldest.start_time).days
             check("nothing is stale", age_days <= 120, f"oldest departure {age_days} days ago")
 
         newest = (
-            db.query(ActivitySchedule).order_by(ActivitySchedule.start_time.desc()).first()
+            departures.order_by(ActivitySchedule.start_time.desc()).first()
         )
         if newest:
             ahead_days = (newest.start_time - now).days
